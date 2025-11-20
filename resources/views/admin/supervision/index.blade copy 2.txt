@@ -1,0 +1,358 @@
+@extends('adminlte::page')
+@section('title', 'Gestionar Factura')
+@section('content_header')
+@include('componentes.headadmin')
+@include('componentes.headeradmin')
+@include('componentes.chatadmin')
+
+@stop
+
+<div id="contenedorPrincipal">
+  @section('content')
+  @if (session('info'))
+  <div class="alert alert-success">
+    <strong> {{ session('info') }}</strong>
+  </div>
+  @endif
+
+
+
+  <!-- ApexCharts CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+  <!-- Agregar los estilos de Bootstrap Select -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-select@1.13.1/dist/css/bootstrap-select.min.css">
+  <!-- Agregar los scripts de Bootstrap Select -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap-select@1.13.1/dist/js/bootstrap-select.min.js"></script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <!-- Botón para capturar -->
+  <button id="captureBtn"
+    class="bg-blue-500 text-white px-6 py-2 rounded mt-6 hover:bg-blue-700 transition duration-200">General PDF</button>
+  <!-- Botón para generar el PDF con base64 -->
+  <button id="downloadPdfBtn"
+    class="bg-green-500 text-white px-6 py-2 rounded mt-6 hover:bg-green-700 transition duration-200 hidden">Descagar
+    PDF</button>
+  <!-- Área para mostrar el base64 generado -->
+  <textarea id="base64Output" hidden class="w-full h-24 mt-6 p-2 border border-gray-300 rounded" readonly></textarea>
+  <!-- Alerta -->
+  <div id="alertContainer" class="hidden mt-6 p-4 border rounded"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+
+  <script>
+  // Cuando se hace clic en el botón "Capturar"
+  document.getElementById('captureBtn').addEventListener('click', function() {
+    // Capturar el contenido del div con id "capture"
+    html2canvas(document.getElementById('capture')).then(function(canvas) {
+      // Convertir el canvas a base64 (esto genera la cadena data:image/png;base64,...)
+      var base64Image = canvas.toDataURL('image/png');
+      // Mostrar el base64 en el textarea
+      document.getElementById('base64Output').value = base64Image;
+
+      // Crear enlace para descargar la imagen
+      var downloadLink = document.createElement('a');
+      downloadLink.href = base64Image;
+      downloadLink.download = 'captura.png'; // Nombre de la imagen a descargar
+      downloadLink.textContent = 'Haz clic aquí para descargar la imagen';
+      document.body.appendChild(downloadLink); // Agregar el enlace al DOM
+
+      // Mostrar alerta de éxito
+      var alertContainer = document.getElementById('alertContainer');
+      alertContainer.classList.remove('hidden');
+      alertContainer.classList.add('bg-green-100', 'border-green-500', 'text-green-700');
+      alertContainer.textContent = '¡Base64 generado con éxito!';
+
+      // Crear botón para copiar el base64 al portapapeles
+      var copyButton = document.createElement('button');
+      copyButton.textContent = 'Copiar Base64';
+      copyButton.onclick = function() {
+        navigator.clipboard.writeText(base64Image).then(function() {
+          alert('Base64 copiado al portapapeles');
+        }).catch(function(error) {
+          alert('Error al copiar: ' + error);
+        });
+      };
+      document.body.appendChild(copyButton); // Agregar el botón de copiar
+
+      // Mostrar el botón de descarga de PDF
+      document.getElementById('downloadPdfBtn').classList.remove('hidden');
+    }).catch(function(error) {
+      console.error('Error al capturar la sección:', error);
+
+      // Mostrar alerta de error
+      var alertContainer = document.getElementById('alertContainer');
+      alertContainer.classList.remove('hidden');
+      alertContainer.classList.add('bg-red-100', 'border-red-500', 'text-red-700');
+      alertContainer.textContent = 'Hubo un error al generar el base64.';
+    });
+  });
+
+  // Cuando se hace clic en el botón para generar el PDF
+  document.getElementById('downloadPdfBtn').addEventListener('click', function() {
+    var base64Image = document.getElementById('base64Output').value;
+
+    // Crear un nuevo documento PDF
+    const {
+      jsPDF
+    } = window.jspdf;
+    const doc = new jsPDF();
+
+    // Agregar la imagen base64 al PDF
+    doc.addImage(base64Image, 'PNG', 10, 10, 180, 160); // (base64, formato, x, y, ancho, alto)
+
+    // Descargar el PDF
+    doc.save('captura.pdf');
+  });
+  </script>
+
+
+  {{-- Tarjeta de formulario --}}
+  <div class="max-w-4xl mx-auto mt-6 p-6 rounded-lg shadow-lg transition-all bg-gray-50 dark:bg-gray-900">
+    <h1 class="text-3xl font-extrabold tracking-wide text-gray-900 dark:text-white mb-6 text-center transition-all">
+      Reporte </h1>
+
+
+    <div class="flex justify-between items-center mb-4">
+      <!-- Reportes -->
+      <div class="flex items-center space-x-3">
+        <p class="text-gray-700 dark:text-gray-300 text-sm">Reportes:</p>
+        <a href="{{ route('admin.PDF.clientes') }}"
+          class="text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 transition-transform hover:scale-110">
+
+          <i class="fa fa-download text-lg"></i> Descargar
+        </a>
+      </div>
+      <!-- Botón Crear -->
+      <a href="{{route('admin.tipo_pagos.create')}}"
+        class="text-orange-500 hover:text-orange-600 dark:text-orange-400 dark:hover:text-orange-300 transition-transform hover:scale-110">
+
+        <i class="fa fa-plus text-lg"></i> Crear
+      </a>
+    </div>
+
+
+    <!-- Mensaje de éxito -->
+    @if (session('info'))
+    <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
+      {{ session('info') }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    @endif
+    <!-- Mensaje de error -->
+    @if (session('error'))
+    <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+      {{ session('error') }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    @endif
+
+    <div class="mx-auto mt-4 p-4" id="capture">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Gráfico principal (Ventas por mes) -->
+        <div class="md:col-span-2 bg-white dark:bg-gray-900 shadow-lg rounded-lg p-6">
+          <h5 class="text-2xl font-semibold text-gray-800 dark:text-white mb-4">
+            Cantidad de Ventas por Mes
+          </h5>
+          <p class="text-gray-600 dark:text-gray-400 text-sm mb-2">
+            Muestra el número total de ventas realizadas en cada mes.
+          </p>
+          <div id="apexchart" class="bg-gray-100 dark:bg-gray-700 p-4 rounded-lg"></div>
+        </div>
+
+        <!-- Gráfico de líneas (Ingresos por mes) -->
+        <div class="bg-white dark:bg-gray-900 shadow-lg rounded-lg p-6">
+          <h5 class="text-2xl font-semibold text-gray-800 dark:text-white mb-4">
+            Monto de Ingresos por Mes
+          </h5>
+          <p class="text-gray-600 dark:text-gray-400 text-sm mb-2">
+            Representa el total de ingresos obtenidos en cada mes.
+          </p>
+          <div id="lineChart" class="bg-gray-100 dark:bg-gray-700 p-4 rounded-lg"></div>
+        </div>
+
+        <!-- Gráfico de donas (Productos más vendidos) -->
+        <div class="bg-white dark:bg-gray-900 shadow-lg rounded-lg p-6">
+          <h5 class="text-2xl font-semibold text-gray-800 dark:text-white mb-4">
+            Productos Más Vendidos
+          </h5>
+          <p class="text-gray-600 dark:text-gray-400 text-sm mb-2">
+            Muestra los productos más vendidos en términos de cantidad.
+          </p>
+          <div id="donutChart" class="bg-gray-100 dark:bg-gray-700 p-4 rounded-lg"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+
+
+</div>
+
+@stop
+
+@section('css')
+@stop
+
+@section('js')
+
+<script>
+$(document).ready(function() {
+  $('#supervision').DataTable();
+});
+</script>
+
+
+
+<script>
+var mesesCompletos = @json($mesesCompletos);
+const pedidosxmes = Object.values(mesesCompletos);
+// Datos de ejemplo para el gráfico
+var options = {
+  chart: {
+    type: 'bar',
+    height: 350,
+    toolbar: {
+      show: false,
+    },
+  },
+  plotOptions: {
+    bar: {
+      horizontal: false,
+      columnWidth: '55%',
+      endingShape: 'rounded'
+    },
+  },
+  dataLabels: {
+    enabled: false
+  },
+  stroke: {
+    show: true,
+    width: 2,
+    colors: ['transparent']
+  },
+  series: [{
+    name: 'Ventas',
+    data: pedidosxmes
+  }],
+  xaxis: {
+    categories: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'oct', 'Nov', 'Dic'],
+  },
+  yaxis: {
+    title: {
+      text: 'Ventas'
+    }
+  },
+  fill: {
+    opacity: 1
+  },
+  tooltip: {
+    y: {
+      formatter: function(val) {
+        return " " + val + " unidad";
+      }
+    }
+  }
+};
+
+var chart = new ApexCharts(document.querySelector("#apexchart"), options);
+
+chart.render();
+</script>
+
+<script>
+var ingresoxmes = @json($ingresoxmes);
+const ingreso = Object.values(ingresoxmes);
+
+var lineOptions = {
+  chart: {
+    height: 350,
+    type: 'line',
+  },
+  series: [{
+    name: "Ventas",
+    data: ingreso
+  }],
+  xaxis: {
+    categories: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'oct', 'nov', 'dic']
+  }
+};
+
+var lineChart = new ApexCharts(document.querySelector("#lineChart"), lineOptions);
+lineChart.render();
+</script>
+
+<script>
+var topProductosJSON = @json($topProductos);
+
+var nombresProductos = [];
+var cantidadesProductos = [];
+
+for (var i = 0; i < topProductosJSON.length; i++) {
+  nombresProductos.push(topProductosJSON[i].nombre);
+  cantidadesProductos.push(topProductosJSON[i].cantidad);
+}
+
+var donutOptions = {
+  chart: {
+    height: 350,
+    type: 'donut',
+  },
+  series: cantidadesProductos,
+  labels: nombresProductos,
+  colors: ['#FF4560', '#008FFB', '#00E396', '#FEB019', '#775DD0', '#4CAF50', '#FFC107', '#9C27B0'],
+};
+
+var donutChart = new ApexCharts(document.querySelector("#donutChart"), donutOptions);
+donutChart.render();
+</script>
+
+
+<script>
+var stackedBarOptions = {
+  chart: {
+    height: 350,
+    type: 'bar',
+    stacked: true,
+  },
+  plotOptions: {
+    bar: {
+      horizontal: true,
+    },
+  },
+  series: [{
+    name: 'Ventas',
+    data: [30, 40, 35, 50, 49],
+  }, {
+    name: 'Devoluciones',
+    data: [-5, -10, -15, -20, -15],
+  }],
+  xaxis: {
+    categories: ['Producto A', 'Producto B', 'Producto C', 'Producto D', 'Producto E'],
+  },
+  colors: ['#008FFB', '#FF4560'],
+};
+
+var stackedBarChart = new ApexCharts(document.querySelector("#stackedBarChart"), stackedBarOptions);
+stackedBarChart.render();
+</script>
+
+<script>
+var radarOptions = {
+  chart: {
+    height: 350,
+    type: 'radar',
+  },
+  series: [{
+    name: 'Métricas',
+    data: [80, 50, 30, 40, 60],
+  }],
+  labels: ['Visitantes', 'Conversiones', 'Ingresos', 'Retención', 'Satisfacción'],
+};
+
+var radarChart = new ApexCharts(document.querySelector("#radarChart"), radarOptions);
+radarChart.render();
+</script>
+
+
+@stop

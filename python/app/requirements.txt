@@ -1,0 +1,10 @@
+pandas
+matplotlib
+requests
+dash
+scikit-learn
+mysql-connector-python
+dotenv
+google-generativeai
+statsmodels
+tensorflow
